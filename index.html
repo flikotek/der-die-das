@@ -69,6 +69,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .row.end{justify-content:flex-end}
 label.chk{display:flex;gap:8px;align-items:center;cursor:pointer}
 .sum h2,.rules h2,.prog h2,.list h2{font:700 22px var(--fd);margin:0 0 8px}
+.errc{color:var(--bad);font-weight:600}
 .mist{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px}
 .mist li{display:flex;justify-content:space-between;gap:12px;padding:8px 12px;border:1px solid var(--line);border-radius:10px}
 .mist span{color:var(--muted)}
@@ -118,7 +119,8 @@ nav button{font-size:15px;padding:7px 8px;flex:1}
 .row.end .btn{flex:1}
 .btn{padding:12px 16px}
 .clab{margin:8px 0 0}.cword{margin-top:2px}.cgap{margin-top:8px}.crow{margin-top:16px}
-.mist{max-height:38vh;overflow-y:auto}
+.mist{max-height:38vh;overflow-y:auto;margin-top:6px}
+.sum h2{font-size:20px;margin-bottom:4px}.sum p{margin:4px 0}.mist li{padding:5px 10px}
 .fdet>summary{white-space:nowrap;overflow:hidden}
 .fdet>summary b:first-of-type{overflow:hidden;text-overflow:ellipsis;min-width:0}
 }
@@ -177,7 +179,8 @@ function box(w){return S.box[w.n]||0}
 function setBox(w,ok){S.box[w.n]=ok?Math.min(4,box(w)+1):0;save()}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function inFilter(w){return(S.f.cat<0||w.c===S.f.cat)&&S.f.lv[w.l]}
-function pool(){return W.filter(function(w){return inFilter(w)&&(!S.f.hard||box(w)<3)})}
+function isWrong(w){return S.box[w.n]===0}
+function pool(){return W.filter(function(w){return inFilter(w)&&(!S.f.hard||box(w)<3)&&(!S.f.wrong||isWrong(w))})}
 function pill(g){return '<span class="ar '+g+'">'+ART[g]+'</span>'}
 function cz(s){return esc(s).replace(/\b(der|die|das)\b/g,function(m){return '<span class="ar '+{der:'m',die:'f',das:'n'}[m]+'">'+m+'</span>'})}
 var view=document.getElementById('view'),tab='quiz',Q=null,C=null,resetAsk=false,hideArt=false,q='';
@@ -186,7 +189,7 @@ if(window.matchMedia){var mq=matchMedia('(max-width:600px)');var onMq=function()
 function fSum(withHard){
  var on=LV.filter(function(l){return S.f.lv[l]}),lv=on.length===LV.length?'A1–B2':on.join(', ');
  var t=S.f.cat<0?'Wszystkie tematy':CATS[S.f.cat];
- return '<summary><span>Filtry:</span> <b>'+esc(t)+'</b> · <b>'+lv+'</b>'+(withHard?' · <b>'+(S.f.n||10)+'</b>':'')+'</summary>';
+ return '<summary><span>Filtry:</span> <b>'+esc(t)+'</b> · <b>'+lv+'</b>'+(withHard?' · <b>'+(S.f.n||10)+'</b>':'')+(withHard&&S.f.wrong?' · <b>błędne</b>':'')+'</summary>';
 }
 function filterBar(withHard){
  var h='<details class="fdet"'+(fOpen?' open':'')+'>'+fSum(withHard)+'<div class="filters"><label>Temat <select id="fcat"><option value="-1">Wszystkie tematy</option>';
@@ -195,7 +198,7 @@ function filterBar(withHard){
  LV.forEach(function(l){h+='<label class="chip"><input type="checkbox" data-lv="'+l+'"'+(S.f.lv[l]?' checked':'')+'><span>'+l+'</span></label>'});
  h+='<button type="button" class="alllv" data-act="alllv">Wszystkie</button></div>';
  if(withHard){h+='<label>'+(tab==='cards'?'Fiszek':'Pytań')+' <select id="nq">';[5,10,20,30,50,100].forEach(function(n){h+='<option value="'+n+'"'+((S.f.n||10)===n?' selected':'')+'>'+n+'</option>'});h+='</select></label>'}
- if(withHard)h+='<label class="chk"><input type="checkbox" id="hard"'+(S.f.hard?' checked':'')+'> Pomiń opanowane</label>';
+ if(withHard)h+='<label class="chk"><input type="checkbox" id="hard"'+(S.f.hard?' checked':'')+'> Pomiń opanowane</label><label class="chk"><input type="checkbox" id="wrong"'+(S.f.wrong?' checked':'')+'> Tylko błędne ('+W.filter(function(w){return inFilter(w)&&isWrong(w)}).length+')</label>';
  return h+'<span class="pool">Pula: '+(withHard?pool().length:W.filter(inFilter).length)+' słów</span></div></details>';
 }
 function sample(n){
@@ -211,17 +214,17 @@ function newQuiz(){Q={list:sample(S.f.n||10),i:0,ok:0,miss:[],ans:null,streak:0,
 function newCards(){C={list:sample(S.f.n||10),i:0,show:false,known:0}}
 function meter(a,b){return '<div class="meter"><i style="width:'+Math.round(100*a/b)+'%"></i></div>'}
 function tags(w){return '<span class="tag">'+w.l+'</span><span class="tag">'+esc(CATS[w.c])+'</span>'}
-function emptyMsg(){return '<div class="card"><p>Brak słów dla wybranych filtrów. Zaznacz więcej poziomów, wybierz inny temat albo odznacz „Pomiń opanowane”.</p></div>'}
+function emptyMsg(){return '<div class="card"><p>Brak słów dla wybranych filtrów. Zaznacz więcej poziomów, wybierz inny temat albo odznacz „Pomiń opanowane” i „Tylko błędne”.</p></div>'}
 function renderQuiz(){
  if(!Q)newQuiz();
  var fb=filterBar(true);
  if(!Q.list.length){view.innerHTML=fb+emptyMsg();return}
  if(Q.i>=Q.list.length){
-  var h=fb+'<div class="card sum"><h2>Wynik: '+Q.ok+' z '+Q.list.length+'</h2><p class="note">Najdłuższa seria poprawnych odpowiedzi: '+Q.streak+'.</p>';
+  var h=fb+'<div class="card sum"><h2>Wynik: '+Q.ok+' z '+Q.list.length+'</h2><p class="note">'+(Q.rep?'Powtórka błędnych. ':'')+'Błędy: <b class="errc">'+Q.miss.length+'</b>. Najdłuższa seria poprawnych odpowiedzi: '+Q.streak+'.</p>';
   if(Q.miss.length){h+='<p>Do powtórki:</p><ul class="mist">'+Q.miss.map(function(w){return '<li><span class="art">'+pill(w.g)+' '+esc(w.n)+'</span><span>'+esc(w.p)+'</span></li>'}).join('')+'</ul>'}else{h+='<p>Bez błędu. Spróbuj kolejnej rundy.</p>'}
-  view.innerHTML=h+'<div class="row"><button class="btn primary" data-act="again">Nowa runda</button></div></div>';return;
+  view.innerHTML=h+'<div class="row">'+(Q.miss.length?'<button class="btn primary" data-act="redo">Powtórz błędne ('+Q.miss.length+')</button><button class="btn" data-act="again">Nowa runda</button>':'<button class="btn primary" data-act="again">Nowa runda</button>')+'</div></div>';return;
  }
- var w=Q.list[Q.i],a=Q.ans,html=fb+'<div class="card"><div class="top"><span>Pytanie '+(Q.i+1)+' z '+Q.list.length+'</span><span>Seria: '+Q.cur+'</span></div>'+meter(Q.i,Q.list.length)+'<div>'+tags(w)+'</div><div class="word">'+esc(w.n)+'</div><p class="pl">'+esc(w.p)+'</p><div class="arts">';
+ var w=Q.list[Q.i],a=Q.ans,html=fb+'<div class="card"><div class="top"><span>Pytanie '+(Q.i+1)+' z '+Q.list.length+'</span><span><span'+(Q.miss.length?' class="errc"':'')+'>Błędy: '+Q.miss.length+'</span> · Seria: '+Q.cur+'</span></div>'+meter(Q.i,Q.list.length)+'<div>'+tags(w)+'</div><div class="word">'+esc(w.n)+'</div><p class="pl">'+esc(w.p)+'</p><div class="arts">';
  ['m','f','n'].forEach(function(g,k){
   var cls='g'+g;if(a){cls+=g===w.g?' ok':(g===a?' bad':' dim')}
   html+='<button data-g="'+g+'" class="'+cls+'"'+(a?' disabled':'')+'>'+ART[g]+'<small>'+(a?(g===w.g?'poprawnie':(g===a?'twój wybór':'')):'<span class="kh">klawisz '+(k+1)+'</span>')+'</small></button>';
@@ -328,6 +331,7 @@ view.addEventListener('click',function(e){
  var a=b.dataset.act;
  if(a==='next'){Q.i++;Q.ans=null;renderQuiz()}
  else if(a==='again'){newQuiz();renderQuiz()}
+ else if(a==='redo'){var m=Q.miss.slice();for(var i=m.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=m[i];m[i]=m[j];m[j]=t}Q={list:m,i:0,ok:0,miss:[],ans:null,streak:0,cur:0,rep:1};renderQuiz()}
  else if(a==='show'){C.show=true;renderCards()}
  else if(a==='yes'||a==='no'){var w=C.list[C.i];if(a==='yes')C.known++;setBox(w,a==='yes');C.i++;C.show=false;renderCards()}
  else if(a==='cardsagain'){newCards();renderCards()}
@@ -341,6 +345,7 @@ view.addEventListener('change',function(e){
  if(t.id==='fcat')S.f.cat=parseInt(t.value,10);
  else if(t.dataset.lv)S.f.lv[t.dataset.lv]=t.checked?1:0;
  else if(t.id==='hard')S.f.hard=t.checked;
+ else if(t.id==='wrong')S.f.wrong=t.checked;
  else if(t.id==='nq')S.f.n=parseInt(t.value,10);
  else if(t.id==='hide'){hideArt=t.checked;document.getElementById('lcard').classList.toggle('hid',hideArt);listBody();return}
  else return;
