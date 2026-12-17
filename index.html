@@ -86,6 +86,49 @@ th{font:600 13px var(--fb);color:var(--muted);text-transform:uppercase;letter-sp
 .note{color:var(--muted);font-size:15px}
 .prog h3{font:700 18px var(--fd);margin:18px 0 0}
 @media (max-width:520px){.bar{grid-template-columns:120px 1fr 56px}.card{padding:20px 14px}.pool{margin-left:0;width:100%}}
+.fdet>summary{display:none}
+.fdet{margin-bottom:14px}.fdet .filters{margin-bottom:0}
+.clab{margin:20px 0 0}.cword{margin-top:4px}.cgap{margin-top:18px}.crow{margin-top:36px}
+/* Telefon: wszystko na jednym ekranie, bez przewijania */
+@media (max-width:600px){
+.wrap{padding:6px 10px 12px}
+header h1{font-size:17px;color:var(--muted)}
+header p{display:none}
+nav{margin-bottom:8px}
+nav button{font-size:15px;padding:7px 8px;flex:1}
+.fdet{margin-bottom:8px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.fdet>summary{display:flex;align-items:center;gap:8px;padding:9px 12px;cursor:pointer;font-size:14px;color:var(--muted);list-style:none}
+.fdet>summary::-webkit-details-marker{display:none}
+.fdet>summary b{color:var(--ink);font-weight:600}
+.fdet>summary::after{content:'\25BE';margin-left:auto;font-size:16px;color:var(--accent)}
+.fdet[open]>summary::after{content:'\25B4'}
+.fdet .filters{border:0;border-top:1px solid var(--line);border-radius:0 0 12px 12px;padding:10px 12px;gap:8px 12px}
+.card{padding:12px 12px 14px}
+.top{font-size:14px;margin-bottom:6px}
+.meter{margin-bottom:10px}
+.tag{font-size:12px;padding:1px 8px}
+.word{font-size:clamp(30px,10vw,42px);margin:10px 0 2px}
+.pl{margin:0 0 12px}
+.arts{gap:8px}
+.arts button{font-size:22px;padding:10px 4px;min-height:60px}
+.arts small.kh,.fb.wait{display:none}
+.fb{margin-top:10px;padding:10px 12px;min-height:0;font-size:16px}
+.fb p+p{font-size:14px;margin-top:4px}
+.row{margin-top:10px}
+.row.end .btn{flex:1}
+.btn{padding:12px 16px}
+.clab{margin:8px 0 0}.cword{margin-top:2px}.cgap{margin-top:8px}.crow{margin-top:16px}
+.mist{max-height:38vh;overflow-y:auto}
+.fdet>summary{white-space:nowrap;overflow:hidden}
+.fdet>summary b:first-of-type{overflow:hidden;text-overflow:ellipsis;min-width:0}
+}
+@media (max-width:600px) and (max-height:620px){
+header{display:none}
+.wrap{padding-top:4px}
+.word{font-size:clamp(28px,9vw,38px);margin-top:6px}
+.arts button{min-height:54px;padding:8px 4px}
+.meter{margin-bottom:8px}
+}
 </style>
 <div class="wrap">
 <header>
@@ -138,15 +181,22 @@ function pool(){return W.filter(function(w){return inFilter(w)&&(!S.f.hard||box(
 function pill(g){return '<span class="ar '+g+'">'+ART[g]+'</span>'}
 function cz(s){return esc(s).replace(/\b(der|die|das)\b/g,function(m){return '<span class="ar '+{der:'m',die:'f',das:'n'}[m]+'">'+m+'</span>'})}
 var view=document.getElementById('view'),tab='quiz',Q=null,C=null,resetAsk=false,hideArt=false,q='';
+var fOpen=!(window.matchMedia&&matchMedia('(max-width:600px)').matches);
+if(window.matchMedia){var mq=matchMedia('(max-width:600px)');var onMq=function(){if(!mq.matches&&!fOpen){fOpen=true;render()}};if(mq.addEventListener)mq.addEventListener('change',onMq);else if(mq.addListener)mq.addListener(onMq)}
+function fSum(withHard){
+ var on=LV.filter(function(l){return S.f.lv[l]}),lv=on.length===LV.length?'A1–B2':on.join(', ');
+ var t=S.f.cat<0?'Wszystkie tematy':CATS[S.f.cat];
+ return '<summary><span>Filtry:</span> <b>'+esc(t)+'</b> · <b>'+lv+'</b>'+(withHard?' · <b>'+(S.f.n||10)+'</b>':'')+'</summary>';
+}
 function filterBar(withHard){
- var h='<div class="filters"><label>Temat <select id="fcat"><option value="-1">Wszystkie tematy</option>';
+ var h='<details class="fdet"'+(fOpen?' open':'')+'>'+fSum(withHard)+'<div class="filters"><label>Temat <select id="fcat"><option value="-1">Wszystkie tematy</option>';
  CATS.forEach(function(c,i){var n=W.filter(function(w){return w.c===i}).length;h+='<option value="'+i+'"'+(S.f.cat===i?' selected':'')+'>'+esc(c)+' ('+n+')</option>'});
  h+='</select></label><div class="chips" role="group" aria-label="Poziom" title="Pierwsze kliknięcie wybiera jeden poziom, kolejne dodają lub odejmują poziomy. „Wszystkie” przywraca pełny wybór."><span class="lbl">Poziom</span>';
  LV.forEach(function(l){h+='<label class="chip"><input type="checkbox" data-lv="'+l+'"'+(S.f.lv[l]?' checked':'')+'><span>'+l+'</span></label>'});
  h+='<button type="button" class="alllv" data-act="alllv">Wszystkie</button></div>';
  if(withHard){h+='<label>'+(tab==='cards'?'Fiszek':'Pytań')+' <select id="nq">';[5,10,20,30,50,100].forEach(function(n){h+='<option value="'+n+'"'+((S.f.n||10)===n?' selected':'')+'>'+n+'</option>'});h+='</select></label>'}
  if(withHard)h+='<label class="chk"><input type="checkbox" id="hard"'+(S.f.hard?' checked':'')+'> Pomiń opanowane</label>';
- return h+'<span class="pool">Pula: '+(withHard?pool().length:W.filter(inFilter).length)+' słów</span></div>';
+ return h+'<span class="pool">Pula: '+(withHard?pool().length:W.filter(inFilter).length)+' słów</span></div></details>';
 }
 function sample(n){
  var p=pool(),out=[],wt=[8,4,2,1,.5];
@@ -174,11 +224,11 @@ function renderQuiz(){
  var w=Q.list[Q.i],a=Q.ans,html=fb+'<div class="card"><div class="top"><span>Pytanie '+(Q.i+1)+' z '+Q.list.length+'</span><span>Seria: '+Q.cur+'</span></div>'+meter(Q.i,Q.list.length)+'<div>'+tags(w)+'</div><div class="word">'+esc(w.n)+'</div><p class="pl">'+esc(w.p)+'</p><div class="arts">';
  ['m','f','n'].forEach(function(g,k){
   var cls='g'+g;if(a){cls+=g===w.g?' ok':(g===a?' bad':' dim')}
-  html+='<button data-g="'+g+'" class="'+cls+'"'+(a?' disabled':'')+'>'+ART[g]+'<small>'+(a?(g===w.g?'poprawnie':(g===a?'twój wybór':'')):'klawisz '+(k+1))+'</small></button>';
+  html+='<button data-g="'+g+'" class="'+cls+'"'+(a?' disabled':'')+'>'+ART[g]+'<small>'+(a?(g===w.g?'poprawnie':(g===a?'twój wybór':'')):'<span class="kh">klawisz '+(k+1)+'</span>')+'</small></button>';
  });
  html+='</div>';
  if(a){var ok=a===w.g,hi=hint(w);html+='<div class="fb '+(ok?'ok':'bad')+'"><p>'+(ok?'Dobrze.':'Poprawnie:')+' '+pill(w.g)+' '+esc(w.n)+'</p>'+(hi?'<p>'+cz(hi)+'</p>':'<p>Brak reguły. Zapamiętaj ten rzeczownik razem z rodzajnikiem.</p>')+'</div><div class="row end"><button class="btn primary" data-act="next" id="nx">Dalej</button></div>'}
- else html+='<div class="fb"><p class="note">Jaki to rodzajnik? Kliknij przycisk albo naciśnij 1, 2 lub 3.</p></div>';
+ else html+='<div class="fb wait"><p class="note">Jaki to rodzajnik? Kliknij przycisk albo naciśnij 1, 2 lub 3.</p></div>';
  view.innerHTML=html+'</div>';
  var nx=document.getElementById('nx');if(nx)nx.focus();
 }
@@ -194,9 +244,9 @@ function renderCards(){
  if(!C.list.length){view.innerHTML=fb+emptyMsg();return}
  if(C.i>=C.list.length){view.innerHTML=fb+'<div class="card sum"><h2>Koniec talii</h2><p>Znane: '+C.known+' z '+C.list.length+'.</p><div class="row"><button class="btn primary" data-act="cardsagain">Nowa talia</button></div></div>';return}
  var w=C.list[C.i];
- var h=fb+'<div class="card"><div class="top"><span>Fiszka '+(C.i+1)+' z '+C.list.length+'</span><span>Opanowanie: '+box(w)+' z 4</span></div>'+meter(C.i,C.list.length)+'<div>'+tags(w)+'</div><p class="pl" style="margin:20px 0 0">Po polsku</p><div class="word" style="margin-top:4px">'+esc(w.p)+'</div>';
- if(C.show){h+='<p class="pl" style="margin-top:18px">Po niemiecku</p><div class="word" style="margin-top:4px">'+pill(w.g)+' '+esc(w.n)+'</div>';var hi=hint(w);if(hi)h+='<div class="fb"><p>'+cz(hi)+'</p></div>';h+='<div class="row end"><button class="btn" data-act="no">Jeszcze nie</button><button class="btn primary" data-act="yes">Znam</button></div>'}
- else h+='<div class="row end" style="margin-top:36px"><button class="btn primary" data-act="show" id="sh">Pokaż rodzajnik</button></div>';
+ var h=fb+'<div class="card"><div class="top"><span>Fiszka '+(C.i+1)+' z '+C.list.length+'</span><span>Opanowanie: '+box(w)+' z 4</span></div>'+meter(C.i,C.list.length)+'<div>'+tags(w)+'</div><p class="pl clab">Po polsku</p><div class="word cword">'+esc(w.p)+'</div>';
+ if(C.show){h+='<p class="pl clab cgap">Po niemiecku</p><div class="word cword">'+pill(w.g)+' '+esc(w.n)+'</div>';var hi=hint(w);if(hi)h+='<div class="fb"><p>'+cz(hi)+'</p></div>';h+='<div class="row end"><button class="btn" data-act="no">Jeszcze nie</button><button class="btn primary" data-act="yes">Znam</button></div>'}
+ else h+='<div class="row end crow"><button class="btn primary" data-act="show" id="sh">Pokaż rodzajnik</button></div>';
  view.innerHTML=h+'</div>';var sh=document.getElementById('sh');if(sh)sh.focus();
 }
 function listRows(){
@@ -296,6 +346,7 @@ view.addEventListener('change',function(e){
  else return;
  save();Q=null;C=null;render();
 });
+view.addEventListener('toggle',function(e){if(e.target.classList&&e.target.classList.contains('fdet'))fOpen=e.target.open},true);
 view.addEventListener('input',function(e){if(e.target.id==='q'){q=e.target.value;listBody()}});
 document.addEventListener('keydown',function(e){
  if(e.target.closest&&e.target.closest('input,select'))return;
